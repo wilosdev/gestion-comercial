@@ -1,0 +1,111 @@
+<app-page-header title="Existencias" subtitle="Stock y valor del inventario por producto.">
+  <button
+    type="button"
+    (click)="newMovement()"
+    class="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+  >
+    <app-icon name="plus" class="size-4" /> Registrar movimiento
+  </button>
+</app-page-header>
+
+<!-- Resumen -->
+<section class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumen del inventario">
+  @if (summary.hasValue()) {
+    <app-stat-card
+      label="Valor del inventario"
+      [value]="(summary.value().value | currency: 'USD') ?? ''"
+      [hint]="summary.value().products + ' productos activos'"
+    />
+    <app-stat-card label="Unidades en bodega" [value]="summary.value().units" />
+    <app-stat-card
+      label="Stock bajo (menos de 10)"
+      [value]="summary.value().lowStock"
+      [hint]="summary.value().lowStock ? 'Conviene reponer' : 'Todo en orden'"
+      [trend]="summary.value().lowStock ? 'down' : 'up'"
+    />
+    <app-stat-card
+      label="Sin stock"
+      [value]="summary.value().outOfStock"
+      [hint]="summary.value().outOfStock ? 'No se pueden vender' : 'Todo disponible'"
+      [trend]="summary.value().outOfStock ? 'down' : 'up'"
+    />
+  } @else {
+    @for (i of [1, 2, 3, 4]; track i) {
+      <div
+        class="h-28 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+        aria-hidden="true"
+      ></div>
+    }
+  }
+</section>
+
+<div
+  class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+>
+  <div
+    class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4 dark:border-slate-800"
+  >
+    <app-search-box
+      class="w-full max-w-sm"
+      placeholder="Buscar por SKU, nombre o categoría"
+      [value]="store.query().q"
+      (termChange)="store.search($event)"
+    />
+    <div
+      class="inline-flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700"
+      role="group"
+      aria-label="Nivel de stock"
+    >
+      @for (l of levels; track l.value) {
+        <button
+          type="button"
+          class="rounded-md px-3 py-1.5 text-sm font-medium"
+          [class]="
+            level() === l.value
+              ? 'rounded-md px-3 py-1.5 text-sm font-medium bg-brand-600 text-white'
+              : 'rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+          "
+          [attr.aria-pressed]="level() === l.value"
+          (click)="store.setFilter('stock', l.value)"
+        >
+          {{ l.label }}
+        </button>
+      }
+    </div>
+    @if (store.loading()) {
+      <span class="text-sm text-slate-400" role="status">Cargando…</span>
+    }
+  </div>
+
+  @if (store.error(); as error) {
+    <div
+      class="flex items-center justify-between gap-3 border-b border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+      role="alert"
+    >
+      {{ error }}
+      <button type="button" class="font-semibold underline" (click)="store.reload()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (store.entities().length || store.loading()) {
+    <app-stock-list-presenter
+      [items]="store.entities()"
+      [loading]="store.loading()"
+      [sort]="store.query().sort"
+      (sortChange)="store.sortBy($event)"
+      (move)="move($event)"
+      (kardex)="kardex($event)"
+    />
+    <app-paginator
+      [page]="store.query().page"
+      [pageSize]="store.query().pageSize"
+      [total]="store.total()"
+      (pageChange)="store.setPage($event)"
+      (pageSizeChange)="store.setPageSize($event)"
+    />
+  } @else {
+    <app-empty-state title="Sin resultados" message="No hay productos con ese nivel de stock." />
+  }
+</div>

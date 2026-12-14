@@ -1,0 +1,20 @@
+# Blueprint de Render (https://render.com/docs/blueprint-spec).
+# Render lee este archivo al crear el servicio desde "New → Blueprint".
+services:
+  - type: web
+    name: gestion-comercial
+    runtime: docker # construye con el Dockerfile de la raíz
+    plan: free
+    branch: main
+    # Despliegue CONTINUO: publica cada push a main, pero SOLO si GitHub Actions pasó
+    autoDeployTrigger: checksPass
+    # No pasa tráfico a la versión nueva hasta que /healthz responde 200
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Puerto por defecto de los servicios web de Render
+      - key: PORT
+        value: '10000'
+      # Render define solo RENDER_EXTERNAL_HOSTNAME y RENDER_EXTERNAL_URL: el servidor
+      # los usa para los hosts permitidos y para el canonical de la tienda.

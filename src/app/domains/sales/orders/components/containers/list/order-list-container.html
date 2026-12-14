@@ -1,0 +1,78 @@
+<app-page-header title="Pedidos" [subtitle]="store.total() + ' pedidos registrados'">
+  <button
+    type="button"
+    (click)="create()"
+    class="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+  >
+    <app-icon name="plus" class="size-4" /> Nuevo pedido
+  </button>
+</app-page-header>
+
+<div
+  class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+>
+  <div
+    class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4 dark:border-slate-800"
+  >
+    <app-search-box
+      class="w-full max-w-sm"
+      placeholder="Buscar por número o cliente"
+      [value]="store.query().q"
+      (termChange)="store.search($event)"
+    />
+    <label class="sr-only" for="state-filter">Estado</label>
+    <select
+      id="state-filter"
+      class="field-input w-auto"
+      [value]="store.query().filters['state'] ?? ''"
+      (change)="store.setFilter('state', $any($event.target).value)"
+    >
+      @for (s of states; track s.value) {
+        <option [value]="s.value">{{ s.label }}</option>
+      }
+    </select>
+    @if (store.loading()) {
+      <span class="text-sm text-slate-400" role="status">Cargando…</span>
+    }
+    <span class="ml-auto text-sm text-slate-500 dark:text-slate-400">
+      Vendido en esta página:
+      <strong class="tabular-nums text-slate-900 dark:text-white">{{
+        store.pageRevenue() | currency: 'USD'
+      }}</strong>
+    </span>
+  </div>
+
+  @if (store.error(); as error) {
+    <div
+      class="flex items-center justify-between gap-3 border-b border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+      role="alert"
+    >
+      {{ error }}
+      <button type="button" class="font-semibold underline" (click)="store.reload()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (store.entities().length || store.loading()) {
+    <app-order-list-presenter
+      [items]="store.entities()"
+      [loading]="store.loading()"
+      [saving]="store.saving()"
+      [sort]="store.query().sort"
+      (sortChange)="store.sortBy($event)"
+      (view)="view($event)"
+      (cancelOrder)="cancelOrder($event)"
+    />
+
+    <app-paginator
+      [page]="store.query().page"
+      [pageSize]="store.query().pageSize"
+      [total]="store.total()"
+      (pageChange)="store.setPage($event)"
+      (pageSizeChange)="store.setPageSize($event)"
+    />
+  } @else {
+    <app-empty-state title="Sin pedidos" message="No hay pedidos que coincidan con la búsqueda." />
+  }
+</div>

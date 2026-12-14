@@ -1,0 +1,139 @@
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight">
+      {{ greeting() }}, {{ auth.currentUser()?.name }}
+    </h1>
+    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      Así va el negocio en los últimos 30 días.
+    </p>
+  </div>
+  <button
+    type="button"
+    (click)="summary.reload()"
+    [disabled]="summary.isLoading()"
+    class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+  >
+    {{ summary.isLoading() ? 'Actualizando…' : 'Actualizar' }}
+  </button>
+</div>
+
+@if (error(); as message) {
+  <div
+    class="rounded-xl border border-rose-200 bg-rose-50 p-6 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+    role="alert"
+  >
+    <p class="font-semibold">{{ message }}</p>
+    <button type="button" class="mt-2 text-sm font-semibold underline" (click)="summary.reload()">
+      Reintentar
+    </button>
+  </div>
+} @else if (summary.hasValue()) {
+  @let s = summary.value();
+
+  <!-- KPIs -->
+  <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores">
+    <app-stat-card
+      label="Ventas (30 días)"
+      [value]="(s.sales30 | currency: 'USD') ?? ''"
+      [hint]="salesChange().label"
+      [trend]="salesChange().trend"
+    />
+    <app-stat-card
+      label="Pedidos (30 días)"
+      [value]="s.orders30"
+      [hint]="
+        'Ticket promedio ' +
+        (s.avgTicket30 | currency: 'USD') +
+        (s.cancelled30 ? ' · ' + s.cancelled30 + ' anulado(s)' : '')
+      "
+    />
+    <app-stat-card
+      label="Valor del inventario"
+      [value]="(s.inventoryValue | currency: 'USD') ?? ''"
+      [hint]="s.activeProducts + ' productos · ' + s.activeCustomers + ' clientes activos'"
+    />
+    <app-stat-card
+      label="Stock bajo"
+      [value]="s.lowStock + s.outOfStock"
+      [hint]="
+        s.outOfStock
+          ? s.outOfStock + ' sin stock · conviene reponer'
+          : s.lowStock
+            ? 'Conviene reponer'
+            : 'Todo en orden'
+      "
+      [trend]="s.lowStock + s.outOfStock ? 'down' : 'up'"
+    />
+  </section>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-3">
+    <!-- Ventas por día -->
+    <section
+      class="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2 dark:border-slate-800 dark:bg-slate-900"
+      aria-labelledby="chart-title"
+    >
+      <h2 id="chart-title" class="mb-4 text-base font-semibold">
+        Ventas por día <span class="font-normal text-slate-400">· últimos 14 días</span>
+      </h2>
+      <app-sales-chart [days]="s.salesByDay" />
+    </section>
+
+    <!-- Más vendidos -->
+    <section
+      class="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      aria-labelledby="top-title"
+    >
+      <h2 id="top-title" class="mb-4 text-base font-semibold">
+        Más vendidos <span class="font-normal text-slate-400">· 30 días</span>
+      </h2>
+      <app-top-products [products]="s.topProducts" />
+    </section>
+
+    <!-- Últimos pedidos -->
+    <section
+      class="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-2 dark:border-slate-800 dark:bg-slate-900"
+      aria-labelledby="recent-title"
+    >
+      <header
+        class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800"
+      >
+        <h2 id="recent-title" class="text-base font-semibold">Últimos pedidos</h2>
+        <a
+          routerLink="/sales/orders"
+          class="text-sm font-medium text-brand-600 hover:underline dark:text-brand-100"
+          >Ver todos</a
+        >
+      </header>
+      <app-recent-orders [orders]="s.recentOrders" />
+    </section>
+
+    <!-- Por reponer -->
+    <section
+      class="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      aria-labelledby="low-title"
+    >
+      <header
+        class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800"
+      >
+        <h2 id="low-title" class="text-base font-semibold">Por reponer</h2>
+        <a
+          routerLink="/inventory/stock"
+          class="text-sm font-medium text-brand-600 hover:underline dark:text-brand-100"
+          >Existencias</a
+        >
+      </header>
+      <app-low-stock-list [items]="s.lowStockItems" />
+    </section>
+  </div>
+} @else {
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" role="status" aria-label="Cargando resumen">
+    @for (i of [1, 2, 3, 4]; track i) {
+      <div
+        class="h-28 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+      ></div>
+    }
+  </div>
+  <div
+    class="mt-6 h-72 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+  ></div>
+}

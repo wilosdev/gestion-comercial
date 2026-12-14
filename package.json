@@ -1,0 +1,69 @@
+{
+  "name": "gestion-comercial",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "analyze": "ng build --stats-json",
+    "test:coverage": "ng test --watch=false --coverage",
+    "test:ssr": "node scripts/check-ssr.mjs",
+    "e2e": "playwright test",
+    "e2e:ui": "playwright test --ui",
+    "e2e:report": "playwright show-report",
+    "e2e:typecheck": "tsc -p e2e/tsconfig.json",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "lint": "ng lint",
+    "serve:ssr": "node dist/gestion-comercial/server/server.mjs"
+  },
+  "private": true,
+  "allowScripts": {
+    "@parcel/watcher": true,
+    "esbuild": true,
+    "fsevents": true,
+    "lmdb": true,
+    "msgpackr-extract": true
+  },
+  "packageManager": "npm@10.9.9",
+  "dependencies": {
+    "@angular/common": "^22.3.3",
+    "@angular/compiler": "^22.3.3",
+    "@angular/core": "^22.3.3",
+    "@angular/forms": "^22.3.3",
+    "@angular/platform-browser": "^22.3.3",
+    "@angular/platform-server": "^22.3.3",
+    "@angular/router": "^22.3.3",
+    "@angular/ssr": "^22.3.1",
+    "@ngrx/signals": "^22.0.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "express": "^5.1.0",
+    "postcss": "^8.5.34",
+    "rxjs": "~7.8.0",
+    "sweetalert2": "^11.26.26",
+    "tailwindcss": "^4.3.5",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.1",
+    "@angular/cli": "^22.3.1",
+    "@angular/compiler-cli": "^22.3.3",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.12.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "angular-eslint": "22.8.0",
+    "eslint": "^10.14.0",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-boundaries": "^7.4.5",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.0.0"
+  },
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  }
+}

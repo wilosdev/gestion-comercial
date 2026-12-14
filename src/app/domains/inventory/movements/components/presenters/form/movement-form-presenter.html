@@ -1,0 +1,152 @@
+<form
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  novalidate
+  class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+>
+  @if (serverError(); as error) {
+    <p
+      class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+      role="alert"
+    >
+      {{ error }}
+    </p>
+  }
+
+  <div class="grid gap-5 sm:grid-cols-2">
+    <!-- Producto -->
+    <div class="sm:col-span-2">
+      <label for="productId" class="mb-1.5 block text-sm font-medium">Producto</label>
+      <select
+        id="productId"
+        formControlName="productId"
+        class="field-input"
+        [class.field-input--error]="errorOf('productId')"
+        [attr.aria-invalid]="!!errorOf('productId')"
+      >
+        <option value="" disabled>Elige un producto…</option>
+        @for (p of products(); track p.id) {
+          <option [value]="p.id">{{ p.name }} · {{ p.sku }} — {{ p.stock }} en stock</option>
+        }
+      </select>
+      @if (errorOf('productId'); as error) {
+        <p class="field-error">{{ error }}</p>
+      }
+    </div>
+
+    <!-- Tipo -->
+    <fieldset class="sm:col-span-2">
+      <legend class="mb-1.5 block text-sm font-medium">Tipo de movimiento</legend>
+      <div class="flex flex-wrap gap-2">
+        @for (t of types; track t.value) {
+          <label class="field-choice">
+            <input
+              [id]="'type-' + t.value"
+              type="radio"
+              formControlName="type"
+              [value]="t.value"
+              class="accent-brand-600"
+            />
+            {{ t.label }}
+          </label>
+        }
+      </div>
+      <p class="field-hint">{{ typeHint() }}</p>
+    </fieldset>
+
+    <!-- Cantidad -->
+    <div>
+      <label for="quantity" class="mb-1.5 block text-sm font-medium">Cantidad</label>
+      <input
+        id="quantity"
+        type="number"
+        min="1"
+        step="1"
+        inputmode="numeric"
+        formControlName="quantity"
+        class="field-input"
+        [class.field-input--error]="errorOf('quantity')"
+        [attr.aria-invalid]="!!errorOf('quantity')"
+      />
+      @if (errorOf('quantity'); as error) {
+        <p class="field-error">{{ error }}</p>
+      }
+    </div>
+
+    <!-- Vista previa del saldo -->
+    <div class="rounded-lg bg-slate-50 p-4 dark:bg-slate-800/50" aria-live="polite">
+      <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Stock</p>
+      @if (preview(); as p) {
+        <p class="mt-1 text-lg font-semibold tabular-nums" data-testid="preview">
+          {{ p.before }} →
+          <span
+            [class]="
+              p.after < 0
+                ? 'text-rose-600'
+                : p.after > p.before
+                  ? 'text-emerald-600'
+                  : p.after < p.before
+                    ? 'text-amber-600'
+                    : ''
+            "
+          >
+            {{ p.after }}
+          </span>
+        </p>
+      } @else {
+        <p class="mt-1 text-sm text-slate-400">Elige un producto</p>
+      }
+    </div>
+
+    <!-- Motivo -->
+    <div>
+      <label for="reason" class="mb-1.5 block text-sm font-medium">Motivo</label>
+      <input
+        id="reason"
+        formControlName="reason"
+        placeholder="Ej.: compra a Distribuidora XYZ"
+        class="field-input"
+        [class.field-input--error]="errorOf('reason')"
+        [attr.aria-invalid]="!!errorOf('reason')"
+      />
+      @if (errorOf('reason'); as error) {
+        <p class="field-error">{{ error }}</p>
+      }
+    </div>
+
+    <!-- Referencia -->
+    <div>
+      <label for="reference" class="mb-1.5 block text-sm font-medium">
+        Referencia <span class="font-normal text-slate-400">(opcional)</span>
+      </label>
+      <input
+        id="reference"
+        formControlName="reference"
+        placeholder="Ej.: FAC-001-002-1234"
+        class="field-input"
+      />
+      @if (errorOf('reference'); as error) {
+        <p class="field-error">{{ error }}</p>
+      }
+    </div>
+  </div>
+
+  <div
+    class="mt-6 flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-5 dark:border-slate-800"
+  >
+    <button
+      type="button"
+      (click)="cancelled.emit()"
+      class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+    >
+      Cancelar
+    </button>
+    <button
+      type="submit"
+      [disabled]="saving()"
+      class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      {{ saving() ? 'Registrando…' : 'Registrar movimiento' }}
+    </button>
+  </div>
+</form>

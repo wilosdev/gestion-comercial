@@ -1,0 +1,140 @@
+<app-page-header title="Productos" [subtitle]="store.total() + ' productos en catálogo'">
+  <button
+    type="button"
+    (click)="create()"
+    class="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+  >
+    <app-icon name="plus" class="size-4" /> Nuevo producto
+  </button>
+</app-page-header>
+
+<div
+  class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+>
+  <!-- Barra de herramientas -->
+  <div
+    class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4 dark:border-slate-800"
+  >
+    <app-search-box
+      class="w-full max-w-sm"
+      placeholder="Buscar por SKU, nombre o categoría"
+      [value]="store.query().q"
+      (termChange)="store.search($event)"
+    />
+
+    <!-- Filtro por categoría (del lado del servidor: ?category=) -->
+    <select
+      aria-label="Filtrar por categoría"
+      (change)="onCategory($event)"
+      class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+    >
+      <option value="" [selected]="!store.query().filters['category']">Todas las categorías</option>
+      @for (c of categories.value(); track c) {
+        <option [value]="c" [selected]="store.query().filters['category'] === c">{{ c }}</option>
+      }
+    </select>
+
+    @if (store.loading()) {
+      <span class="text-sm text-slate-400" role="status">Cargando…</span>
+    } @else if (store.lowStockCount()) {
+      <!-- withComputed del ProductsStore -->
+      <span
+        class="rounded-full bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
+      >
+        {{ store.lowStockCount() }} con stock bajo en esta página
+      </span>
+    }
+
+    <!-- Cambiar entre tabla y tarjetas -->
+    <div
+      class="ml-auto inline-flex rounded-lg bg-slate-100 p-1 dark:bg-slate-800"
+      role="group"
+      aria-label="Tipo de vista"
+    >
+      <button
+        type="button"
+        [class]="!swCard() ? viewBtn + ' ' + viewBtnActive : viewBtn"
+        [attr.aria-pressed]="!swCard()"
+        (click)="swCard.set(false)"
+      >
+        <app-icon name="list" class="size-4" /> Tabla
+      </button>
+      <button
+        #cardsToggle
+        type="button"
+        [class]="swCard() ? viewBtn + ' ' + viewBtnActive : viewBtn"
+        [attr.aria-pressed]="swCard()"
+        (click)="swCard.set(true)"
+      >
+        <app-icon name="grid" class="size-4" /> Tarjetas
+      </button>
+    </div>
+  </div>
+
+  <!-- Error al cargar la lista (los errores de acciones se muestran con SweetAlert2) -->
+  @if (store.error(); as error) {
+    <div
+      class="flex items-center justify-between gap-3 border-b border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+      role="alert"
+    >
+      {{ error }}
+      <button type="button" class="font-semibold underline" (click)="store.reload()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (store.entities().length || store.loading()) {
+    @if (!swCard()) {
+      <app-product-list-presenter
+        [items]="store.entities()"
+        [loading]="store.loading()"
+        [saving]="store.saving()"
+        [sort]="store.query().sort"
+        (sortChange)="store.sortBy($event)"
+        (view)="view($event)"
+        (edit)="edit($event)"
+        (remove)="remove($event)"
+      />
+    }
+    <!--
+      @defer: la vista de tarjetas es opcional y su código va en otro chunk.
+      when swCard()      → se descarga y pinta la primera vez que se elige «Tarjetas».
+      prefetch on hover  → se DESCARGA antes, al pasar el mouse por el botón «Tarjetas»,
+                           así al hacer clic ya está listo.
+      `when` actúa una sola vez: después, el @if interno decide si se muestra.
+    -->
+    @defer (when swCard(); prefetch on hover(cardsToggle)) {
+      @if (swCard()) {
+        <app-product-card-presenter
+          [items]="store.entities()"
+          [loading]="store.loading()"
+          [saving]="store.saving()"
+          (view)="view($event)"
+          (edit)="edit($event)"
+          (remove)="remove($event)"
+        />
+      }
+    } @loading (after 100ms; minimum 300ms) {
+      <div
+        class="h-64 animate-pulse bg-slate-50 dark:bg-slate-800/40"
+        role="status"
+        aria-label="Cargando tarjetas"
+      ></div>
+    }
+
+    <!-- Paginador único para ambas vistas -->
+    <app-paginator
+      [page]="store.query().page"
+      [pageSize]="store.query().pageSize"
+      [total]="store.total()"
+      (pageChange)="store.setPage($event)"
+      (pageSizeChange)="store.setPageSize($event)"
+    />
+  } @else {
+    <app-empty-state
+      title="Sin resultados"
+      message="No hay productos que coincidan con la búsqueda."
+    />
+  }
+</div>

@@ -1,0 +1,96 @@
+<app-page-header
+  title="Movimientos (kardex)"
+  [subtitle]="store.total() + ' movimientos' + (productId() ? ' de este producto' : '')"
+>
+  <button
+    type="button"
+    (click)="newMovement()"
+    class="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+  >
+    <app-icon name="plus" class="size-4" /> Registrar movimiento
+  </button>
+</app-page-header>
+
+@if (productId()) {
+  <div
+    class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50 px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-800/60"
+  >
+    <p>
+      Kardex de
+      <strong>{{ product.hasValue() ? product.value().name : '…' }}</strong>
+      @if (product.hasValue()) {
+        · stock actual <strong class="tabular-nums">{{ product.value().stock }}</strong>
+      }
+    </p>
+    <button
+      type="button"
+      class="font-semibold text-brand-600 underline dark:text-brand-100"
+      (click)="clearProduct()"
+    >
+      Ver todos los productos
+    </button>
+  </div>
+}
+
+<div
+  class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+>
+  <div
+    class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4 dark:border-slate-800"
+  >
+    <app-search-box
+      class="w-full max-w-sm"
+      placeholder="Buscar por producto, SKU, motivo o referencia"
+      [value]="store.query().q"
+      (termChange)="store.search($event)"
+    />
+    <label class="sr-only" for="type-filter">Tipo</label>
+    <select
+      id="type-filter"
+      class="field-input w-auto"
+      [value]="typeFilter()"
+      (change)="store.setFilter('type', $any($event.target).value)"
+    >
+      @for (t of types; track t.value) {
+        <option [value]="t.value">{{ t.label }}</option>
+      }
+    </select>
+    @if (store.loading()) {
+      <span class="text-sm text-slate-400" role="status">Cargando…</span>
+    }
+  </div>
+
+  @if (store.error(); as error) {
+    <div
+      class="flex items-center justify-between gap-3 border-b border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+      role="alert"
+    >
+      {{ error }}
+      <button type="button" class="font-semibold underline" (click)="store.reload()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (store.entities().length || store.loading()) {
+    <app-movement-list-presenter
+      [items]="store.entities()"
+      [loading]="store.loading()"
+      [sort]="store.query().sort"
+      (sortChange)="store.sortBy($event)"
+      (product)="filterByProduct($event)"
+    />
+    <app-paginator
+      [page]="store.query().page"
+      [pageSize]="store.query().pageSize"
+      [total]="store.total()"
+      (pageChange)="store.setPage($event)"
+      (pageSizeChange)="store.setPageSize($event)"
+    />
+  } @else {
+    <app-empty-state
+      title="Sin movimientos"
+      message="No hay movimientos que coincidan con los filtros."
+    />
+  }
+</div>

@@ -1,0 +1,91 @@
+@if (layout.paletteOpen()) {
+  <div
+    class="fixed inset-0 z-60 flex items-start justify-center p-4 pt-[12vh]"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Paleta de comandos"
+  >
+    <!-- Fondo -->
+    <button
+      type="button"
+      tabindex="-1"
+      aria-label="Cerrar paleta de comandos"
+      class="absolute inset-0 animate-fade-in cursor-default bg-slate-950/50 backdrop-blur-sm"
+      (click)="close()"
+    ></button>
+
+    <!-- Panel -->
+    <div
+      class="relative w-full max-w-xl animate-pop-in overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+    >
+      <!-- Input -->
+      <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-slate-800">
+        <app-icon name="search" class="size-5 text-slate-400" />
+        <input
+          #search
+          type="text"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="cmd-list"
+          aria-autocomplete="list"
+          [attr.aria-activedescendant]="results().length ? 'cmd-' + active() : null"
+          placeholder="Busca páginas o acciones..."
+          [value]="query()"
+          (input)="onInput($event)"
+          (keydown)="onKey($event)"
+          class="h-14 flex-1 bg-transparent text-base outline-none placeholder:text-slate-400"
+        />
+        <kbd
+          class="rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 dark:border-slate-700"
+          >Esc</kbd
+        >
+      </div>
+
+      <!-- Resultados -->
+      <ul id="cmd-list" role="listbox" class="scrollbar-thin max-h-80 overflow-y-auto p-2">
+        @for (cmd of results(); track cmd.id; let i = $index) {
+          @if (i === 0 || results()[i - 1].group !== cmd.group) {
+            <li
+              role="presentation"
+              class="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 first:pt-1"
+            >
+              {{ cmd.group }}
+            </li>
+          }
+          <!-- El teclado se maneja desde el input (patrón combobox), por eso tabindex="-1" -->
+          <li
+            [id]="'cmd-' + i"
+            role="option"
+            tabindex="-1"
+            [attr.aria-selected]="i === active()"
+            (mousemove)="active.set(i)"
+            (click)="execute(cmd)"
+            (keydown.enter)="execute(cmd)"
+            class="group flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-600 aria-selected:bg-brand-50 aria-selected:text-brand-700 dark:text-slate-300 dark:aria-selected:bg-brand-500/10 dark:aria-selected:text-brand-100"
+          >
+            <span
+              class="grid size-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 group-aria-selected:border-brand-100 group-aria-selected:text-brand-600 dark:border-slate-700 dark:bg-slate-800"
+            >
+              <app-icon [name]="cmd.icon" class="size-4" />
+            </span>
+            <span class="flex-1 truncate">{{ cmd.label }}</span>
+            <span class="text-xs text-slate-400 opacity-0 group-aria-selected:opacity-100">↵</span>
+          </li>
+        } @empty {
+          <li class="px-3 py-10 text-center text-sm text-slate-500">
+            Sin resultados para “{{ query() }}”
+          </li>
+        }
+      </ul>
+
+      <!-- Pie con atajos -->
+      <div
+        class="flex items-center gap-4 border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/60"
+      >
+        <span><kbd [class]="kbd">↑</kbd> <kbd [class]="kbd">↓</kbd> navegar</span>
+        <span><kbd [class]="kbd">↵</kbd> abrir</span>
+        <span><kbd [class]="kbd">Esc</kbd> cerrar</span>
+      </div>
+    </div>
+  </div>
+}

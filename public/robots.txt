@@ -1,0 +1,4 @@
+# Solo la tienda pública se indexa; el panel (pedidos, clientes, inventario) es privado.
+User-agent: *
+Allow: /tienda
+Disallow: /

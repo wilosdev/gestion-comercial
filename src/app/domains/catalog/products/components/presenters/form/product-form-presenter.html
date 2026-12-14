@@ -1,0 +1,171 @@
+<form
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  novalidate
+  class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+>
+  <div class="grid gap-5 sm:grid-cols-2">
+    <!-- SKU -->
+    <div>
+      <label for="sku" class="mb-1.5 block text-sm font-medium">SKU</label>
+      <div class="relative">
+        <input
+          id="sku"
+          formControlName="sku"
+          placeholder="CAF-001"
+          autocomplete="off"
+          class="field-input uppercase"
+          [class.field-input--error]="errorOf('sku')"
+          [attr.aria-invalid]="!!errorOf('sku')"
+          [attr.aria-describedby]="errorOf('sku') ? 'sku-error' : 'sku-hint'"
+        />
+        @if (status() === 'PENDING' && form.controls.sku.pending) {
+          <span
+            class="absolute inset-y-0 right-3 flex items-center text-xs text-slate-400"
+            role="status"
+          >
+            Comprobando…
+          </span>
+        }
+      </div>
+      @if (errorOf('sku'); as error) {
+        <p id="sku-error" class="field-error">{{ error }}</p>
+      } @else {
+        <p id="sku-hint" class="field-hint">2 a 4 letras, guion y 3 números.</p>
+      }
+    </div>
+
+    <!-- Estado -->
+    <fieldset>
+      <legend class="mb-1.5 block text-sm font-medium">Estado</legend>
+      <div class="flex gap-2">
+        <label class="field-choice">
+          <input type="radio" formControlName="state" value="active" class="accent-brand-600" />
+          Activo
+        </label>
+        <label class="field-choice">
+          <input type="radio" formControlName="state" value="inactive" class="accent-brand-600" />
+          Inactivo
+        </label>
+      </div>
+    </fieldset>
+
+    <!-- Nombre -->
+    <div class="sm:col-span-2">
+      <label for="name" class="mb-1.5 block text-sm font-medium">Nombre</label>
+      <input
+        id="name"
+        formControlName="name"
+        placeholder="Café molido 500 g"
+        class="field-input"
+        [class.field-input--error]="errorOf('name')"
+        [attr.aria-invalid]="!!errorOf('name')"
+        [attr.aria-describedby]="errorOf('name') ? 'name-error' : null"
+      />
+      @if (errorOf('name'); as error) {
+        <p id="name-error" class="field-error">{{ error }}</p>
+      }
+    </div>
+
+    <!-- Categoría: elige una existente o escribe una nueva -->
+    <div class="sm:col-span-2">
+      <label for="category" class="mb-1.5 block text-sm font-medium">Categoría</label>
+      <input
+        id="category"
+        formControlName="category"
+        list="category-options"
+        placeholder="Elige o escribe una categoría"
+        autocomplete="off"
+        class="field-input"
+        [class.field-input--error]="errorOf('category')"
+        [attr.aria-invalid]="!!errorOf('category')"
+        [attr.aria-describedby]="errorOf('category') ? 'category-error' : null"
+      />
+      <datalist id="category-options">
+        @for (c of categories(); track c) {
+          <option [value]="c"></option>
+        }
+      </datalist>
+      @if (errorOf('category'); as error) {
+        <p id="category-error" class="field-error">{{ error }}</p>
+      }
+    </div>
+
+    <!-- Precio -->
+    <div>
+      <label for="price" class="mb-1.5 block text-sm font-medium">Precio (USD)</label>
+      <div class="relative">
+        <span
+          class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-slate-400"
+          >$</span
+        >
+        <input
+          id="price"
+          type="number"
+          step="0.01"
+          min="0"
+          inputmode="decimal"
+          formControlName="price"
+          placeholder="0.00"
+          class="field-input pl-7"
+          [class.field-input--error]="errorOf('price')"
+          [attr.aria-invalid]="!!errorOf('price')"
+          [attr.aria-describedby]="errorOf('price') ? 'price-error' : null"
+        />
+      </div>
+      @if (errorOf('price'); as error) {
+        <p id="price-error" class="field-error">{{ error }}</p>
+      }
+    </div>
+
+    <!-- Stock -->
+    <div>
+      <label for="stock" class="mb-1.5 block text-sm font-medium">Stock (unidades)</label>
+      <input
+        id="stock"
+        type="number"
+        step="1"
+        min="0"
+        inputmode="numeric"
+        formControlName="stock"
+        placeholder="0"
+        class="field-input"
+        [class.field-input--error]="errorOf('stock')"
+        [attr.aria-invalid]="!!errorOf('stock')"
+        [attr.aria-describedby]="errorOf('stock') ? 'stock-error' : 'stock-hint'"
+      />
+      @if (errorOf('stock'); as error) {
+        <p id="stock-error" class="field-error">{{ error }}</p>
+      } @else {
+        <p id="stock-hint" class="field-hint">
+          {{ product() ? 'Si lo cambias, queda un ajuste en el kardex.' : 'Queda como stock inicial en el kardex.' }}
+        </p>
+      }
+    </div>
+  </div>
+
+  <div class="mt-8 flex justify-end gap-2 border-t border-slate-100 pt-5 dark:border-slate-800">
+    <button
+      type="button"
+      (click)="cancelled.emit()"
+      class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+    >
+      Cancelar
+    </button>
+    <button
+      type="submit"
+      [disabled]="saving()"
+      class="rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      {{
+        saving()
+          ? 'Guardando…'
+          : status() === 'PENDING'
+            ? 'Comprobando…'
+            : product()
+              ? 'Guardar cambios'
+              : 'Crear producto'
+      }}
+    </button>
+  </div>
+</form>

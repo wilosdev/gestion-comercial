@@ -1,0 +1,11 @@
+<button
+  type="button"
+  (click)="sortChange.emit(key())"
+  [attr.aria-label]="'Ordenar por ' + label()"
+  class="inline-flex items-center gap-1 rounded text-xs font-semibold uppercase tracking-wide hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-brand-500 dark:hover:text-white"
+  [class.text-brand-600]="active()"
+  [class.dark:text-brand-100]="active()"
+>
+  {{ label() }}
+  <span class="text-[10px]" [class.opacity-40]="!active()" aria-hidden="true">{{ icon() }}</span>
+</button>

@@ -1,0 +1,207 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate class="grid gap-6 lg:grid-cols-3">
+  <div class="space-y-6 lg:col-span-2">
+    @if (serverError(); as error) {
+      <p
+        class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+        role="alert"
+      >
+        {{ error }}
+      </p>
+    }
+
+    <!-- Cliente -->
+    <section
+      class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+    >
+      <label for="customer" class="mb-1.5 block text-sm font-medium">Cliente</label>
+      <select
+        id="customer"
+        formControlName="customerId"
+        class="field-input"
+        [class.field-input--error]="customerError()"
+        [attr.aria-invalid]="!!customerError()"
+        [attr.aria-describedby]="customerError() ? 'customer-error' : null"
+      >
+        <option value="" disabled>Elige un cliente…</option>
+        @for (c of customers(); track c.id) {
+          <option [value]="c.id">{{ c.name }} · RUC {{ c.ruc }}</option>
+        }
+      </select>
+      @if (customerError(); as error) {
+        <p id="customer-error" class="field-error">{{ error }}</p>
+      }
+    </section>
+
+    <!-- Líneas del pedido (FormArray) -->
+    <section
+      class="rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+    >
+      <header
+        class="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800"
+      >
+        <h2 class="text-base font-semibold">Productos</h2>
+        <button
+          type="button"
+          (click)="addLine()"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          <app-icon name="plus" class="size-4" /> Agregar producto
+        </button>
+      </header>
+
+      <div formArrayName="lines" class="divide-y divide-slate-100 dark:divide-slate-800">
+        @for (line of lines.controls; track line; let i = $index) {
+          <div class="line grid gap-3 px-6 py-4 sm:grid-cols-12 sm:items-start" [formGroupName]="i">
+            <div class="sm:col-span-6">
+              <label class="mb-1 block text-xs font-medium text-slate-500" [for]="'product-' + i"
+                >Producto</label
+              >
+              <select
+                [id]="'product-' + i"
+                formControlName="productId"
+                class="field-input"
+                [class.field-input--error]="productError(i)"
+                [attr.aria-invalid]="!!productError(i)"
+              >
+                <option value="" disabled>Elige un producto…</option>
+                @for (p of products(); track p.id) {
+                  <option
+                    [value]="p.id"
+                    [disabled]="p.stock === 0 || isTaken(p.id, line.controls.productId.value)"
+                  >
+                    {{ p.name }} — {{ p.stock }} disp.
+                  </option>
+                }
+              </select>
+              @if (productError(i); as error) {
+                <p class="field-error">{{ error }}</p>
+              }
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="mb-1 block text-xs font-medium text-slate-500" [for]="'quantity-' + i"
+                >Cantidad</label
+              >
+              <input
+                [id]="'quantity-' + i"
+                type="number"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                formControlName="quantity"
+                class="field-input"
+                [class.field-input--error]="quantityError(i)"
+                [attr.aria-invalid]="!!quantityError(i)"
+              />
+              @if (quantityError(i); as error) {
+                <p class="field-error">{{ error }}</p>
+              }
+            </div>
+
+            <div class="sm:col-span-3 sm:text-right">
+              <span class="mb-1 block text-xs font-medium text-slate-500">Total línea</span>
+              <p class="py-2.5 text-sm tabular-nums">
+                <span class="text-slate-400"
+                  >{{ totals().lines[i]?.unitPrice | currency: 'USD' }} ×</span
+                >
+                <span class="font-semibold">{{
+                  totals().lines[i]?.lineTotal | currency: 'USD'
+                }}</span>
+              </p>
+            </div>
+
+            <div class="flex sm:col-span-1 sm:justify-end sm:pt-6">
+              <button
+                type="button"
+                (click)="removeLine(i)"
+                class="rounded-lg p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
+                [attr.aria-label]="'Quitar línea ' + (i + 1)"
+              >
+                <app-icon name="trash" class="size-4" />
+              </button>
+            </div>
+          </div>
+        } @empty {
+          <p class="px-6 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            El pedido no tiene productos.
+          </p>
+        }
+      </div>
+
+      @if (linesError(); as error) {
+        <p
+          class="field-error border-t border-slate-100 px-6 py-3 dark:border-slate-800"
+          role="alert"
+        >
+          {{ error }}
+        </p>
+      }
+    </section>
+
+    <!-- Notas -->
+    <section
+      class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+    >
+      <label for="notes" class="mb-1.5 block text-sm font-medium">
+        Notas <span class="font-normal text-slate-400">(opcional)</span>
+      </label>
+      <textarea
+        id="notes"
+        formControlName="notes"
+        rows="2"
+        maxlength="200"
+        placeholder="Ej.: entregar en la mañana"
+        class="field-input"
+      ></textarea>
+    </section>
+  </div>
+
+  <!-- Resumen: se recalcula en tiempo real -->
+  <aside class="lg:sticky lg:top-24 lg:self-start">
+    <div
+      class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+    >
+      <h2 class="text-base font-semibold">Resumen</h2>
+      <dl class="mt-4 space-y-2 text-sm">
+        <div class="flex justify-between">
+          <dt class="text-slate-500 dark:text-slate-400">Unidades</dt>
+          <dd class="tabular-nums">{{ totals().itemsCount }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-slate-500 dark:text-slate-400">Subtotal</dt>
+          <dd class="tabular-nums" data-testid="subtotal">
+            {{ totals().subtotal | currency: 'USD' }}
+          </dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-slate-500 dark:text-slate-400">IVA {{ ivaPercent }} %</dt>
+          <dd class="tabular-nums" data-testid="tax">{{ totals().tax | currency: 'USD' }}</dd>
+        </div>
+        <div
+          class="flex justify-between border-t border-slate-100 pt-3 text-base font-semibold dark:border-slate-800"
+        >
+          <dt>Total</dt>
+          <dd class="tabular-nums" data-testid="total">{{ totals().total | currency: 'USD' }}</dd>
+        </div>
+      </dl>
+
+      <button
+        type="submit"
+        [disabled]="saving()"
+        class="mt-6 w-full rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {{ saving() ? 'Registrando…' : 'Registrar pedido' }}
+      </button>
+      <button
+        type="button"
+        (click)="cancelled.emit()"
+        class="mt-2 w-full rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+      >
+        Cancelar
+      </button>
+      <p class="mt-4 text-xs text-slate-400">
+        El total es una vista previa: el servidor lo recalcula y valida el stock al registrar.
+      </p>
+    </div>
+  </aside>
+</form>

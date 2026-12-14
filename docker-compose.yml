@@ -1,0 +1,14 @@
+# Levanta la app como en producción, en tu máquina:
+#   docker compose up --build      →  http://localhost:4000/tienda
+#   docker compose down            →  la detiene
+services:
+  web:
+    build: .
+    image: gestion-comercial:local
+    ports:
+      - '4000:4000'
+    environment:
+      PORT: 4000
+      SITE_URL: http://localhost:4000
+      GIT_COMMIT: local-docker
+    restart: unless-stopped

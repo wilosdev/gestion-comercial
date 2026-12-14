@@ -1,0 +1,146 @@
+<aside
+  id="app-sidebar"
+  aria-label="Navegación principal"
+  class="fixed bottom-0 left-0 top-16 z-40 flex w-72 flex-col border-r border-slate-200 bg-white transition-[transform,width] duration-300 ease-in-out lg:translate-x-0 dark:border-slate-800 dark:bg-slate-900"
+  [class.-translate-x-full]="!layout.mobileOpen()"
+  [class.translate-x-0]="layout.mobileOpen()"
+  [class.shadow-2xl]="layout.mobileOpen()"
+  [class.lg:w-20]="layout.collapsed()"
+>
+  <!-- 1. Navegación -->
+  <nav
+    class="scrollbar-thin flex-1 overflow-y-auto overflow-x-hidden px-3 py-4"
+    (scroll)="hideTip()"
+  >
+    @for (section of sections; track section.title) {
+      <p
+        class="mb-2 mt-4 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 first:mt-0"
+        [class.lg:sr-only]="layout.collapsed()"
+      >
+        {{ section.title }}
+      </p>
+
+      <ul class="space-y-1">
+        @for (item of section.items; track item.label) {
+          <li>
+            @if (item.children) {
+              <!-- ===== Ítem con submenú (acordeón) ===== -->
+              <button
+                type="button"
+                (click)="onGroupClick(item)"
+                (mouseenter)="showTip(item.label, $event)"
+                (mouseleave)="hideTip()"
+                (focus)="showTip(item.label, $event)"
+                (blur)="hideTip()"
+                [attr.aria-expanded]="isOpen(item)"
+                [attr.aria-controls]="groupId(item)"
+                [attr.aria-label]="layout.collapsed() ? item.label : null"
+                [class]="itemBase"
+                [class.text-brand-700]="isGroupActive(item)"
+                [class.dark:text-brand-100]="isGroupActive(item)"
+                [class.lg:justify-center]="layout.collapsed()"
+              >
+                <span
+                  class="absolute inset-y-2 -left-3 w-1 rounded-r-full bg-brand-600 transition-opacity"
+                  [class.opacity-0]="!isGroupActive(item)"
+                ></span>
+
+                <app-icon [name]="item.icon" class="size-5" />
+                <span class="flex-1 truncate text-left" [class.lg:hidden]="layout.collapsed()">{{
+                  item.label
+                }}</span>
+
+                @if (item.badge) {
+                  <span [class]="badgeCls" [class.lg:hidden]="layout.collapsed()">{{
+                    item.badge
+                  }}</span>
+                }
+
+                <app-icon
+                  name="chevron-down"
+                  class="size-4 text-slate-400 transition-transform duration-300"
+                  [class.rotate-180]="isOpen(item)"
+                  [class.lg:hidden]="layout.collapsed()"
+                />
+              </button>
+
+              <!-- Panel animado: grid-template-rows 0fr → 1fr -->
+              <div
+                [id]="groupId(item)"
+                class="grid transition-[grid-template-rows] duration-300 ease-in-out"
+                [style.grid-template-rows]="isOpen(item) ? '1fr' : '0fr'"
+                [attr.inert]="isOpen(item) ? null : ''"
+                [class.lg:hidden]="layout.collapsed()"
+              >
+                <div class="overflow-hidden">
+                  <ul
+                    class="ml-5 mt-1 space-y-0.5 border-l border-slate-200 pl-3 dark:border-slate-700"
+                  >
+                    @for (child of item.children; track child.route) {
+                      <li>
+                        <a
+                          [routerLink]="child.route"
+                          routerLinkActive="text-brand-700! font-semibold before:bg-brand-600! dark:text-brand-100!"
+                          #rla="routerLinkActive"
+                          [attr.aria-current]="rla.isActive ? 'page' : null"
+                          class="relative flex items-center rounded-md px-3 py-2 text-sm text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 before:absolute before:left-[-15.5px] before:top-1/2 before:size-1.5 before:-translate-y-1/2 before:rounded-full before:bg-slate-300 focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white dark:before:bg-slate-600"
+                        >
+                          <span class="flex-1 truncate">{{ child.label }}</span>
+                          @if (child.badge) {
+                            <span class="text-xs text-slate-400">{{ child.badge }}</span>
+                          }
+                        </a>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              </div>
+            } @else {
+              <!-- ===== Ítem simple ===== -->
+              <a
+                [routerLink]="item.route"
+                routerLinkActive="bg-brand-50! text-brand-700! dark:bg-brand-500/10! dark:text-brand-100! [&_.indicator]:opacity-100"
+                #rla="routerLinkActive"
+                [attr.aria-current]="rla.isActive ? 'page' : null"
+                [attr.aria-label]="layout.collapsed() ? item.label : null"
+                (mouseenter)="showTip(item.label, $event)"
+                (mouseleave)="hideTip()"
+                (focus)="showTip(item.label, $event)"
+                (blur)="hideTip()"
+                [class]="itemBase"
+                [class.lg:justify-center]="layout.collapsed()"
+              >
+                <span
+                  class="indicator absolute inset-y-2 -left-3 w-1 rounded-r-full bg-brand-600 opacity-0 transition-opacity"
+                ></span>
+
+                <app-icon [name]="item.icon" class="size-5" />
+                <span class="flex-1 truncate" [class.lg:hidden]="layout.collapsed()">{{
+                  item.label
+                }}</span>
+
+                @if (item.badge) {
+                  <span [class]="badgeCls" [class.lg:hidden]="layout.collapsed()">{{
+                    item.badge
+                  }}</span>
+                }
+              </a>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </nav>
+
+  <!-- Tooltip flotante (modo mini): vive fuera del <nav> para no generar scroll ni recortarse -->
+  @if (tip(); as t) {
+    <div
+      role="tooltip"
+      class="pointer-events-none fixed left-23 z-70 hidden -translate-y-1/2 animate-fade-in whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white shadow-lg lg:block dark:bg-slate-700"
+      [style.top.px]="t.top"
+    >
+      <span class="absolute -left-1 top-1/2 size-2 -translate-y-1/2 rotate-45 bg-inherit"></span>
+      {{ t.text }}
+    </div>
+  }
+</aside>

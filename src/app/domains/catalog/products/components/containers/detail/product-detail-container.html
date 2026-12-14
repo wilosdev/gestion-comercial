@@ -1,0 +1,58 @@
+<a
+  routerLink="/catalog/products"
+  class="mb-4 inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-100"
+>
+  ← Volver a productos
+</a>
+
+@if (product.isLoading() && !product.hasValue()) {
+  <!-- Esqueleto mientras llega el producto -->
+  <div
+    class="h-56 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+    role="status"
+    aria-label="Cargando producto"
+  ></div>
+} @else if (productError(); as error) {
+  <div
+    class="rounded-xl border border-rose-200 bg-rose-50 p-6 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+    role="alert"
+  >
+    <p class="font-semibold">{{ error }}</p>
+    <button type="button" class="mt-2 text-sm font-semibold underline" (click)="product.reload()">
+      Reintentar
+    </button>
+  </div>
+} @else if (product.hasValue()) {
+  <app-product-detail-presenter [product]="product.value()" (edit)="edit($event)" />
+
+  <!--
+    @defer (on viewport): los relacionados están debajo del pliegue. Su código (container + tarjetas)
+    y su petición HTTP solo se piden cuando la sección entra en pantalla.
+    @placeholder → lo que ocupa el lugar antes (también es lo que observa el viewport).
+    @loading (after 100ms; minimum 300ms) → evita parpadeos en conexiones rápidas.
+  -->
+  <section class="mt-8" aria-labelledby="related-title">
+    <h2 id="related-title" class="text-lg font-semibold">
+      Más productos de {{ product.value().category }}
+    </h2>
+
+    <div
+      class="mt-3 rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+    >
+      @defer (on viewport) {
+        <app-product-related-container
+          [category]="product.value().category"
+          [excludeId]="product.value().id"
+        />
+      } @placeholder {
+        <div class="h-40" aria-hidden="true"></div>
+      } @loading (after 100ms; minimum 300ms) {
+        <div
+          class="h-40 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800"
+          role="status"
+          aria-label="Cargando relacionados"
+        ></div>
+      }
+    </div>
+  </section>
+}

@@ -1,0 +1,64 @@
+<app-page-header title="Clientes" [subtitle]="store.total() + ' clientes registrados'">
+  <button
+    type="button"
+    (click)="create()"
+    class="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+  >
+    <app-icon name="plus" class="size-4" /> Nuevo cliente
+  </button>
+</app-page-header>
+
+<div
+  class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+>
+  <div
+    class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4 dark:border-slate-800"
+  >
+    <app-search-box
+      class="w-full max-w-sm"
+      placeholder="Buscar por RUC, nombre o correo"
+      [value]="store.query().q"
+      (termChange)="store.search($event)"
+    />
+    @if (store.loading()) {
+      <span class="text-sm text-slate-400" role="status">Cargando…</span>
+    }
+  </div>
+
+  @if (store.error(); as error) {
+    <div
+      class="flex items-center justify-between gap-3 border-b border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+      role="alert"
+    >
+      {{ error }}
+      <button type="button" class="font-semibold underline" (click)="store.reload()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (store.entities().length || store.loading()) {
+    <app-customer-list-presenter
+      [items]="store.entities()"
+      [loading]="store.loading()"
+      [saving]="store.saving()"
+      [sort]="store.query().sort"
+      (sortChange)="store.sortBy($event)"
+      (edit)="edit($event)"
+      (remove)="remove($event)"
+    />
+
+    <app-paginator
+      [page]="store.query().page"
+      [pageSize]="store.query().pageSize"
+      [total]="store.total()"
+      (pageChange)="store.setPage($event)"
+      (pageSizeChange)="store.setPageSize($event)"
+    />
+  } @else {
+    <app-empty-state
+      title="Sin resultados"
+      message="No hay clientes que coincidan con la búsqueda."
+    />
+  }
+</div>

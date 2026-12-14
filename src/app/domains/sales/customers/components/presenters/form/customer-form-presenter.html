@@ -1,0 +1,135 @@
+<form
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  novalidate
+  class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+>
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div>
+      <label for="ruc" class="mb-1.5 block text-sm font-medium">RUC</label>
+      <div class="relative">
+        <input
+          id="ruc"
+          type="text"
+          formControlName="ruc"
+          placeholder="1790012345001"
+          inputmode="numeric"
+          maxlength="13"
+          autocomplete="off"
+          class="field-input"
+          [class.field-input--error]="errorOf('ruc')"
+          [attr.aria-invalid]="!!errorOf('ruc')"
+          [attr.aria-describedby]="errorOf('ruc') ? 'ruc-error' : 'ruc-hint'"
+        />
+        @if (status() === 'PENDING' && form.controls.ruc.pending) {
+          <span
+            class="absolute inset-y-0 right-3 flex items-center text-xs text-slate-400"
+            role="status"
+          >
+            Comprobando…
+          </span>
+        }
+      </div>
+      @if (errorOf('ruc'); as error) {
+        <p id="ruc-error" class="field-error">{{ error }}</p>
+      } @else {
+        <p id="ruc-hint" class="field-hint">13 dígitos, termina en 001.</p>
+      }
+    </div>
+
+    <fieldset>
+      <legend class="mb-1.5 block text-sm font-medium">Estado</legend>
+      <div class="flex gap-2">
+        <label class="field-choice">
+          <input type="radio" formControlName="state" value="active" class="accent-brand-600" />
+          Activo
+        </label>
+        <label class="field-choice">
+          <input type="radio" formControlName="state" value="inactive" class="accent-brand-600" />
+          Inactivo
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="sm:col-span-2">
+      <label for="name" class="mb-1.5 block text-sm font-medium">Razón social o nombre</label>
+      <div class="relative">
+        <input
+          id="name"
+          type="text"
+          formControlName="name"
+          placeholder="Comercial Andina S.A."
+          class="field-input"
+          [class.field-input--error]="errorOf('name')"
+          [attr.aria-invalid]="!!errorOf('name')"
+          [attr.aria-describedby]="errorOf('name') ? 'name-error' : null"
+        />
+      </div>
+      @if (errorOf('name'); as error) {
+        <p id="name-error" class="field-error">{{ error }}</p>
+      }
+    </div>
+
+    <div>
+      <label for="email" class="mb-1.5 block text-sm font-medium">Correo</label>
+      <div class="relative">
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          placeholder="compras@empresa.ec"
+          autocomplete="email"
+          class="field-input"
+          [class.field-input--error]="errorOf('email')"
+          [attr.aria-invalid]="!!errorOf('email')"
+          [attr.aria-describedby]="errorOf('email') ? 'email-error' : null"
+        />
+      </div>
+      @if (errorOf('email'); as error) {
+        <p id="email-error" class="field-error">{{ error }}</p>
+      }
+    </div>
+
+    <div>
+      <label for="address" class="mb-1.5 block text-sm font-medium">Dirección</label>
+      <div class="relative">
+        <input
+          id="address"
+          type="text"
+          formControlName="address"
+          placeholder="Av. Amazonas N34-12, Quito"
+          class="field-input"
+          [class.field-input--error]="errorOf('address')"
+          [attr.aria-invalid]="!!errorOf('address')"
+          [attr.aria-describedby]="errorOf('address') ? 'address-error' : null"
+        />
+      </div>
+      @if (errorOf('address'); as error) {
+        <p id="address-error" class="field-error">{{ error }}</p>
+      }
+    </div>
+  </div>
+
+  <div
+    class="mt-6 flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-5 dark:border-slate-800"
+  >
+    <button
+      type="button"
+      (click)="cancelled.emit()"
+      class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+    >
+      Cancelar
+    </button>
+    <button
+      type="submit"
+      [disabled]="saving()"
+      class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      @if (saving()) {
+        Guardando…
+      } @else {
+        {{ customer() ? 'Guardar cambios' : 'Crear cliente' }}
+      }
+    </button>
+  </div>
+</form>

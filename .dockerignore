@@ -1,0 +1,16 @@
+# Lo que NO se copia a la imagen (más rápido y sin secretos)
+node_modules
+dist
+.angular
+coverage
+test-results
+playwright-report
+blob-report
+.git
+.github
+.vscode
+.idea
+*.log
+.env*
+Dockerfile
+docker-compose.yml
