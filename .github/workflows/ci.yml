@@ -6,7 +6,17 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'       # README y otros documentos
+      - 'docs/**'
+      - '.vscode/**'
+      - 'LICENSE'
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.vscode/**'
+      - 'LICENSE'
 
 # Si llega otro push a la misma rama, cancela la ejecución anterior
 concurrency:
