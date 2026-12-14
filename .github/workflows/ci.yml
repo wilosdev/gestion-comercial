@@ -1,0 +1,103 @@
+# Integración continua: en cada push y pull request.
+# Render publica la versión nueva solo si TODOS estos jobs terminan en verde
+# (render.yaml → autoDeployTrigger: checksPass).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Si llega otro push a la misma rama, cancela la ejecución anterior
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, pruebas y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Lint (incluye las reglas de arquitectura)
+        run: npm run lint
+
+      - name: Pruebas unitarias y de integración + cobertura mínima
+        run: npm run test:coverage
+
+      - name: Build de producción (falla si se pasa de los budgets)
+        run: npm run build
+
+      - name: Comprobación del SSR
+        run: npm run test:ssr
+
+      - name: Informe de cobertura
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cobertura
+          path: coverage/
+          retention-days: 14
+
+  e2e:
+    name: Pruebas E2E (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Instalar Chrome de Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Tipos de las pruebas E2E
+        run: npm run e2e:typecheck
+      - name: E2E (compila, levanta el servidor SSR y prueba)
+        run: npm run e2e
+        env:
+          CI: true
+      - name: Informe de Playwright (capturas, videos y trazas si algo falló)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  docker:
+    name: Imagen Docker + /healthz
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Construir la imagen
+        run: docker build -t gestion-comercial:ci .
+      - name: Arrancar el contenedor y comprobarlo
+        run: |
+          docker run -d --name app -p 4000:4000 -e GIT_COMMIT=${{ github.sha }} gestion-comercial:ci
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:4000/healthz && break
+            sleep 1
+          done
+          echo
+          curl -fs http://localhost:4000/healthz | grep -q '"status":"ok"'
+          curl -fs http://localhost:4000/healthz | grep -q '${{ github.sha }}'
+          curl -fs http://localhost:4000/tienda | grep -q 'Café molido 500 g'
+          echo "Contenedor OK: /healthz y /tienda (SSR) responden"
+      - name: Logs del contenedor si algo falló
+        if: failure()
+        run: docker logs app
