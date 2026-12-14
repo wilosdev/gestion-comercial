@@ -63,7 +63,7 @@ import { LayoutService } from '../layout.service';
       <footer
         class="border-t border-slate-200 py-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400"
       >
-        Gestión Comercial · Precios en USD, IVA no incluido · Proyecto académico Angular 22
+       Gestión Comercial · Precios en USD, IVA no incluido · Versión 1.1
       </footer>
     </div>
   `,
